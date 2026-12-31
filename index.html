@@ -284,11 +284,11 @@
       z-index: 2;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      align-items: stretch;
+      justify-content: flex-start;
       width: 100%;
       min-height: 365px;
-      padding: 38px 30px 30px;
+      padding: 38px 42px 30px;
       border: 1px solid #ead8d0;
       border-radius: 16px 16px 19px 19px;
       background:
@@ -297,7 +297,7 @@
         #fffaf6;
       box-shadow: var(--shadow), inset 0 0 0 7px #fff4ed;
       opacity: 0;
-      text-align: center;
+      text-align: left;
       transform: translateY(75px) scale(.84) rotate(2deg);
       transition: opacity .45s ease, transform .7s cubic-bezier(.18,.8,.22,1);
     }
@@ -315,6 +315,7 @@
       width: 40px;
       height: 40px;
       margin-bottom: 5px;
+      align-self: center;
       border: 1px solid #efd1be;
       border-radius: 50%;
       background: #fff0e8;
@@ -323,29 +324,21 @@
 
     .open-letter h2 {
       margin: 0 0 8px;
+      align-self: center;
       color: #855564;
       font-size: 25px;
       font-weight: normal;
     }
 
-    .open-letter blockquote {
-      max-width: 265px;
-      margin: 0 0 7px;
+    .salutation {
+      margin: 4px 0 12px;
       color: #986273;
-      font-size: clamp(17px, 2.5vw, 21px);
-      font-style: italic;
-      line-height: 1.35;
-    }
-
-    .open-letter .to-line {
-      margin: 4px 0 10px;
-      color: #966672;
-      font-size: 14px;
+      font-size: 15px;
       font-style: italic;
     }
 
     .open-letter .note {
-      max-width: 270px;
+      width: 100%;
       margin: 0;
       color: #59464e;
       font-size: 14px;
@@ -354,7 +347,18 @@
       overflow-wrap: anywhere;
     }
 
+    .signature {
+      align-self: flex-end;
+      margin: 18px 0 0;
+      color: #966672;
+      font-size: 14px;
+      font-style: italic;
+      text-align: right;
+      white-space: pre-line;
+    }
+
     .secret-button {
+      align-self: center;
       margin-top: 12px;
       padding: 7px 12px;
       border: 1px solid #e7bbc2;
@@ -368,6 +372,7 @@
     .secret-button:hover { background: #ffe8ec; }
 
     .secret {
+      align-self: center;
       min-height: 18px;
       margin: 7px 0 0;
       color: #b44f6b;
@@ -408,9 +413,19 @@
 
     .fields {
       display: grid;
-      grid-template-columns: 1fr 2fr;
+      grid-template-columns: 1fr 1fr;
       gap: 12px;
     }
+
+    .fields label:last-child { grid-column: 1 / -1; }
+
+    .compose-note {
+      margin: -8px 0 16px;
+      color: #8b7378;
+      font: 12px/1.5 Arial, sans-serif;
+    }
+
+    .receiver-mode .controls { display: none; }
 
     label {
       display: block;
@@ -506,7 +521,7 @@
       .stage { flex-direction: column; min-height: 0; padding: 2px 0 16px; }
       .panda { flex-basis: auto; width: min(74vw, 285px); margin: 0 0 -95px; }
       .letter-area { flex-basis: auto; width: min(100%, 350px); min-height: 350px; }
-      .open-letter { min-height: 350px; padding: 31px 24px 24px; }
+      .open-letter { min-height: 350px; padding: 31px 30px 24px; }
       .fields { grid-template-columns: 1fr; }
       .controls { padding: 19px; }
     }
@@ -517,7 +532,6 @@
       .letter-area { min-height: 330px; }
       .open-letter { min-height: 330px; }
       .open-letter h2 { font-size: 22px; }
-      .open-letter blockquote { font-size: 17px; }
       .open-letter .note { font-size: 13px; }
     }
 
@@ -556,8 +570,8 @@
   <main class="page">
     <div class="topline"><span>A little love note</span><span>Hand-delivered with love</span></div>
     <header>
-        <h1>A little letter, just for you</h1>
-        <p class="intro">A tender little note, sealed with love and delivered by panda.</p>
+        <h1 id="pageTitle">A little letter, just for you</h1>
+        <p class="intro" id="pageIntro">A tender little note, sealed with love and delivered by panda.</p>
     </header>
 
     <section class="stage scene" id="scene" aria-label="Panda delivering a greeting">
@@ -616,9 +630,9 @@
             <button type="button" class="close-letter" id="closeLetter" aria-label="Close the letter">×</button>
             <div class="letter-stamp" aria-hidden="true">🐼</div>
             <h2 id="letterTitle">A note for you</h2>
-            <blockquote>Just a little reminder: you make life lovelier.</blockquote>
-            <p class="to-line" id="insideRecipient">With love,</p>
+            <p class="salutation" id="letterSalutation">Dear you,</p>
             <p class="note" id="insideNote">You bring a little light wherever you go. The world is brighter with you in it.</p>
+            <p class="signature" id="letterSignature">With love,</p>
             <button type="button" class="secret-button" id="secretButton" aria-expanded="false">Uncover the hidden message</button>
             <p class="secret" id="secret" aria-live="polite"></p>
           </div>
@@ -626,23 +640,27 @@
       </div>
     </section>
 
-    <section class="controls" aria-labelledby="personalizeTitle">
-      <h2 id="personalizeTitle">Make it yours</h2>
+    <section class="controls" aria-labelledby="writeLetterTitle">
+      <h2 id="writeLetterTitle">Write your letter</h2>
+      <p class="compose-note">Your receiver link opens this exact note, without the writing tools.</p>
       <div class="fields">
-        <label for="recipientInput">Their name
+        <label for="recipientInput">To
           <input id="recipientInput" maxlength="40" placeholder="Someone special" autocomplete="off">
         </label>
-        <label for="noteInput">A personal note
+        <label for="senderInput">From
+          <input id="senderInput" maxlength="40" placeholder="Your name" autocomplete="name">
+        </label>
+        <label for="noteInput">Your letter
           <textarea id="noteInput" placeholder="Write a little something from the heart..."></textarea>
         </label>
       </div>
       <div class="actions">
         <button type="button" id="openButton">Ask panda for the letter</button>
-        <button type="button" class="secondary" id="shareButton">Copy a share link</button>
+        <button type="button" class="secondary" id="shareButton">Copy receiver link</button>
         <button type="button" class="secondary" id="printButton">Print</button>
       </div>
       <div class="share-link" id="shareLinkWrap">
-        <label for="shareLink">Your personalized link (copy it to share)
+        <label for="shareLink">Receiver link
           <input id="shareLink" readonly>
         </label>
       </div>
@@ -659,9 +677,13 @@
       const openLetter = document.getElementById("openLetter");
       const closeLetter = document.getElementById("closeLetter");
       const letterHint = document.getElementById("letterHint");
+      const pageTitle = document.getElementById("pageTitle");
+      const pageIntro = document.getElementById("pageIntro");
       const recipientInput = document.getElementById("recipientInput");
+      const senderInput = document.getElementById("senderInput");
       const noteInput = document.getElementById("noteInput");
-      const insideRecipient = document.getElementById("insideRecipient");
+      const letterSalutation = document.getElementById("letterSalutation");
+      const letterSignature = document.getElementById("letterSignature");
       const insideNote = document.getElementById("insideNote");
       const secret = document.getElementById("secret");
       const secretButton = document.getElementById("secretButton");
@@ -672,14 +694,24 @@
       const status = document.getElementById("status");
 
       const params = new URLSearchParams(window.location.search);
+      const receiverMode = params.get("view") === "letter"
+        || params.has("to")
+        || params.has("from")
+        || params.has("note");
       recipientInput.value = params.get("to") || "";
+      senderInput.value = params.get("from") || "";
       noteInput.value = params.get("note") || "";
+      document.body.classList.toggle("receiver-mode", receiverMode);
 
       function updateCard() {
-        const name = recipientInput.value.trim();
-        const note = noteInput.value.trim();
-        insideRecipient.textContent = name ? `With love, ${name}` : "With love,";
-        insideNote.textContent = note || "You bring a little light wherever you go. The world is brighter with you in it.";
+        const recipient = recipientInput.value.trim();
+        const sender = senderInput.value.trim();
+        const note = noteInput.value;
+        letterSalutation.textContent = recipient ? `Dear ${recipient},` : "Dear you,";
+        letterSignature.textContent = sender ? `With love,\n${sender}` : "With love,";
+        insideNote.textContent = note.length
+          ? note
+          : "You bring a little light wherever you go. The world is brighter with you in it.";
         noteInput.style.height = "auto";
         noteInput.style.height = `${noteInput.scrollHeight}px`;
       }
@@ -703,6 +735,7 @@
       }
 
       recipientInput.addEventListener("input", updateCard);
+      senderInput.addEventListener("input", updateCard);
       noteInput.addEventListener("input", updateCard);
       stampButton.addEventListener("click", () => setOpen(true));
       closeLetter.addEventListener("click", () => setOpen(false));
@@ -713,8 +746,15 @@
       shareButton.addEventListener("click", async () => {
         const url = new URL(window.location.href);
         url.search = "";
+        url.hash = "";
+        url.searchParams.set("view", "letter");
         if (recipientInput.value.trim()) url.searchParams.set("to", recipientInput.value.trim());
-        if (noteInput.value.trim()) url.searchParams.set("note", noteInput.value.trim());
+        if (senderInput.value.trim()) url.searchParams.set("from", senderInput.value.trim());
+        if (noteInput.value.length) url.searchParams.set("note", noteInput.value);
+        if (url.protocol === "file:") {
+          status.textContent = "This is a local file link. Publish the page to a public HTTPS address before sharing it with a receiver.";
+          return;
+        }
         shareLink.value = url.toString();
         shareLinkWrap.classList.add("visible");
         try {
@@ -728,6 +768,12 @@
       });
 
       updateCard();
+      if (receiverMode) {
+        pageTitle.textContent = recipientInput.value.trim()
+          ? `A little letter for ${recipientInput.value.trim()}`
+          : "A little letter for you";
+        pageIntro.textContent = "A tender little note, sealed just for you.";
+      }
       setOpen(false);
     })();
   </script>
