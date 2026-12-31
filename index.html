@@ -413,19 +413,34 @@
 
     .fields {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
     }
 
     .fields label:last-child { grid-column: 1 / -1; }
+
+    .sender-tools {
+      width: min(100%, 620px);
+      margin: 4px auto 0;
+      text-align: center;
+    }
+
+    .edit-toggle {
+      padding: 9px 15px;
+      border: 1px solid #e5c4ca;
+      border-radius: 24px;
+      background: #fffaf9d9;
+      color: #88505f;
+      font: 12px Arial, sans-serif;
+    }
+
+    .receiver-mode .sender-tools, .receiver-mode .controls { display: none; }
 
     .compose-note {
       margin: -8px 0 16px;
       color: #8b7378;
       font: 12px/1.5 Arial, sans-serif;
     }
-
-    .receiver-mode .controls { display: none; }
 
     label {
       display: block;
@@ -478,6 +493,13 @@
     .share-link.visible { display: block; }
 
     .share-link input { font-size: 12px; }
+
+    .preview-link {
+      display: inline-block;
+      margin-top: 9px;
+      color: #925668;
+      font: 12px Arial, sans-serif;
+    }
 
     .status {
       min-height: 18px;
@@ -547,7 +569,7 @@
     @media print {
       body { background: white; }
       .page { width: auto; padding: 0; }
-      .topline, header, .panda, .envelope, .letter-hint, .controls, .footer { display: none !important; }
+      .topline, header, .panda, .envelope, .letter-hint, .sender-tools, .controls, .footer { display: none !important; }
       .stage { display: block; min-height: 0; padding: 0; overflow: visible; }
       .letter-area { display: block; width: 100%; height: auto; }
       .open-letter, .open-letter[hidden] {
@@ -640,7 +662,10 @@
       </div>
     </section>
 
-    <section class="controls" aria-labelledby="writeLetterTitle">
+    <div class="sender-tools" id="senderTools">
+      <button type="button" class="edit-toggle" id="editToggle" aria-expanded="false" aria-controls="controls">Edit this letter</button>
+    </div>
+    <section class="controls" id="controls" aria-labelledby="writeLetterTitle" hidden>
       <h2 id="writeLetterTitle">Write your letter</h2>
       <p class="compose-note">Your receiver link opens this exact note, without the writing tools.</p>
       <div class="fields">
@@ -649,6 +674,9 @@
         </label>
         <label for="senderInput">From
           <input id="senderInput" maxlength="40" placeholder="Your name" autocomplete="name">
+        </label>
+        <label for="closingInput">Sign-off
+          <input id="closingInput" maxlength="40" placeholder="With love,">
         </label>
         <label for="noteInput">Your letter
           <textarea id="noteInput" placeholder="Write a little something from the heart..."></textarea>
@@ -663,6 +691,7 @@
         <label for="shareLink">Receiver link
           <input id="shareLink" readonly>
         </label>
+        <a class="preview-link" id="previewLink" target="_blank" rel="noopener" hidden>Open receiver preview</a>
       </div>
       <p class="status" id="status" role="status" aria-live="polite"></p>
     </section>
@@ -681,6 +710,7 @@
       const pageIntro = document.getElementById("pageIntro");
       const recipientInput = document.getElementById("recipientInput");
       const senderInput = document.getElementById("senderInput");
+      const closingInput = document.getElementById("closingInput");
       const noteInput = document.getElementById("noteInput");
       const letterSalutation = document.getElementById("letterSalutation");
       const letterSignature = document.getElementById("letterSignature");
@@ -688,32 +718,92 @@
       const secret = document.getElementById("secret");
       const secretButton = document.getElementById("secretButton");
       const openButton = document.getElementById("openButton");
+      const editToggle = document.getElementById("editToggle");
+      const controls = document.getElementById("controls");
       const shareButton = document.getElementById("shareButton");
       const shareLink = document.getElementById("shareLink");
+      const previewLink = document.getElementById("previewLink");
       const shareLinkWrap = document.getElementById("shareLinkWrap");
       const status = document.getElementById("status");
 
+      const draftKey = "panda-post-letter-v1";
+      const defaultDraft = {
+        to: "Ojasvi",
+        from: "Vrushank",
+        closing: "Warmly,",
+        note: `I made an effort to show my gratitude towards you because ordinary words never feel like enough to show how much I appreciate you.
+There is something so calm and comforting about your presence—almost like quiet moonlight on a still night. You are effortlessly sweet, deeply humble, and so genuinely down to earth. You never try to be the loudest person in the room, yet your kindness always leaves the biggest mark.
+More than anything, I want to thank you for being my safe space. Whenever my mind gets loud and I get caught up in my overthinking spirals, your patience and gentle nature always bring me back to peace. Having someone so understanding by my side means more to me than I can ever explain.
+
+Thank you for always being so purely you. I really like you, and I hope this brings a small smile to your face the way you always bring calm to mine.
+
+I am so grateful to God for having you!!`
+      };
       const params = new URLSearchParams(window.location.search);
-      const receiverMode = params.get("view") === "letter"
+      const hasReceiverData = params.get("view") === "letter"
         || params.has("to")
         || params.has("from")
         || params.has("note");
-      recipientInput.value = params.get("to") || "";
-      senderInput.value = params.get("from") || "";
-      noteInput.value = params.get("note") || "";
+      const receiverMode = hasReceiverData
+        || (window.location.protocol !== "file:" && params.get("compose") !== "1");
+      let draft = defaultDraft;
+
+      if (receiverMode) {
+        draft = {
+          to: params.get("to") || "",
+          from: params.get("from") || "",
+          closing: params.has("closing") ? params.get("closing") : "With love,",
+          note: params.has("note") ? params.get("note") : "A little note is waiting here just for you."
+        };
+      } else {
+        try {
+          const savedDraft = localStorage.getItem(draftKey);
+          if (savedDraft) {
+            const parsedDraft = JSON.parse(savedDraft);
+            draft = {
+              to: typeof parsedDraft.to === "string" ? parsedDraft.to : defaultDraft.to,
+              from: typeof parsedDraft.from === "string" ? parsedDraft.from : defaultDraft.from,
+              closing: typeof parsedDraft.closing === "string" ? parsedDraft.closing : defaultDraft.closing,
+              note: typeof parsedDraft.note === "string" ? parsedDraft.note : defaultDraft.note
+            };
+          }
+        } catch (error) {
+          status.textContent = `Could not load the saved letter (${error.name}). The original note is still available.`;
+        }
+      }
+
+      recipientInput.value = draft.to;
+      senderInput.value = draft.from;
+      closingInput.value = draft.closing;
+      noteInput.value = draft.note;
       document.body.classList.toggle("receiver-mode", receiverMode);
 
       function updateCard() {
         const recipient = recipientInput.value.trim();
         const sender = senderInput.value.trim();
+        const closing = closingInput.value.trim();
         const note = noteInput.value;
         letterSalutation.textContent = recipient ? `Dear ${recipient},` : "Dear you,";
-        letterSignature.textContent = sender ? `With love,\n${sender}` : "With love,";
-        insideNote.textContent = note.length
-          ? note
-          : "You bring a little light wherever you go. The world is brighter with you in it.";
+        letterSignature.textContent = sender
+          ? `${closing || "With love,"}\n${sender}`
+          : closing || "With love,";
+        insideNote.textContent = note;
         noteInput.style.height = "auto";
         noteInput.style.height = `${noteInput.scrollHeight}px`;
+      }
+
+      function saveDraft() {
+        if (receiverMode) return;
+        try {
+          localStorage.setItem(draftKey, JSON.stringify({
+            to: recipientInput.value,
+            from: senderInput.value,
+            closing: closingInput.value,
+            note: noteInput.value
+          }));
+        } catch (error) {
+          status.textContent = `Could not save the letter in this browser (${error.name}).`;
+        }
       }
 
       function setOpen(open) {
@@ -735,8 +825,20 @@
       }
 
       recipientInput.addEventListener("input", updateCard);
+      recipientInput.addEventListener("input", saveDraft);
       senderInput.addEventListener("input", updateCard);
+      senderInput.addEventListener("input", saveDraft);
+      closingInput.addEventListener("input", updateCard);
+      closingInput.addEventListener("input", saveDraft);
       noteInput.addEventListener("input", updateCard);
+      noteInput.addEventListener("input", saveDraft);
+      editToggle.addEventListener("click", () => {
+        const editing = controls.hidden;
+        controls.hidden = !editing;
+        editToggle.setAttribute("aria-expanded", String(editing));
+        editToggle.textContent = editing ? "Close editing" : "Edit this letter";
+        if (editing) recipientInput.focus();
+      });
       stampButton.addEventListener("click", () => setOpen(true));
       closeLetter.addEventListener("click", () => setOpen(false));
       openButton.addEventListener("click", () => setOpen(openLetter.hidden));
@@ -748,15 +850,18 @@
         url.search = "";
         url.hash = "";
         url.searchParams.set("view", "letter");
-        if (recipientInput.value.trim()) url.searchParams.set("to", recipientInput.value.trim());
-        if (senderInput.value.trim()) url.searchParams.set("from", senderInput.value.trim());
-        if (noteInput.value.length) url.searchParams.set("note", noteInput.value);
+        url.searchParams.set("to", recipientInput.value.trim());
+        url.searchParams.set("from", senderInput.value.trim());
+        url.searchParams.set("closing", closingInput.value.trim());
+        url.searchParams.set("note", noteInput.value);
+        shareLink.value = url.toString();
+        previewLink.href = shareLink.value;
+        shareLinkWrap.classList.add("visible");
+        previewLink.hidden = false;
         if (url.protocol === "file:") {
-          status.textContent = "This is a local file link. Publish the page to a public HTTPS address before sharing it with a receiver.";
+          status.textContent = "Your local preview is ready below. To send it to someone else, this page needs a public HTTPS address.";
           return;
         }
-        shareLink.value = url.toString();
-        shareLinkWrap.classList.add("visible");
         try {
           await navigator.clipboard.writeText(shareLink.value);
           status.textContent = "Personalized link copied. Send it to someone you love.";
