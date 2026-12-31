@@ -846,7 +846,10 @@ I am so grateful to God for having you!!`
       document.getElementById("printButton").addEventListener("click", () => window.print());
 
       shareButton.addEventListener("click", async () => {
-        const url = new URL(window.location.href);
+        const receiverBase = window.location.protocol === "file:"
+          ? "https://vrushank10pitke.github.io/lets-see--/"
+          : window.location.href;
+        const url = new URL(receiverBase);
         url.search = "";
         url.hash = "";
         url.searchParams.set("view", "letter");
@@ -858,17 +861,13 @@ I am so grateful to God for having you!!`
         previewLink.href = shareLink.value;
         shareLinkWrap.classList.add("visible");
         previewLink.hidden = false;
-        if (url.protocol === "file:") {
-          status.textContent = "Your local preview is ready below. To send it to someone else, this page needs a public HTTPS address.";
-          return;
-        }
         try {
           await navigator.clipboard.writeText(shareLink.value);
-          status.textContent = "Personalized link copied. Send it to someone you love.";
+          status.textContent = "Public receiver link copied. It opens your exact letter without the writing tools.";
         } catch {
           shareLink.focus();
           shareLink.select();
-          status.textContent = "Your link is ready above. Select and copy it to share.";
+          status.textContent = "Your public receiver link is ready above. Select and copy it to share.";
         }
       });
 
