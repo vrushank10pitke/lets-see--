@@ -381,6 +381,55 @@
       letter-spacing: .13em;
     }
 
+    .surprise-button {
+      align-self: center;
+      margin-top: 16px;
+      padding: 10px 18px;
+      border: 1px solid #a8586d;
+      border-radius: 28px;
+      background: linear-gradient(135deg, #bc6279, #99455f);
+      box-shadow: 0 7px 18px #a8586d30;
+      color: #fffaf8;
+      font: 13px Arial, sans-serif;
+      transition: transform .2s ease, box-shadow .2s ease;
+    }
+
+    .surprise-button:hover {
+      box-shadow: 0 10px 22px #a8586d40;
+      transform: translateY(-2px);
+    }
+
+    .celebration-layer {
+      position: fixed;
+      z-index: 20;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .firework-particle {
+      position: fixed;
+      left: var(--x);
+      top: var(--y);
+      width: 8px;
+      height: 12px;
+      border-radius: 3px;
+      background: var(--color);
+      animation: cracker-burst 1.45s cubic-bezier(.15,.65,.25,1) forwards;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
     .close-letter {
       position: absolute;
       top: 12px;
@@ -537,6 +586,15 @@
       100% { opacity: 0; transform: translate3d(26px, -110vh, 0) rotate(18deg); }
     }
 
+    @keyframes cracker-burst {
+      0% { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(0); }
+      12% { opacity: 1; }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.45) rotate(var(--spin));
+      }
+    }
+
     @media (max-width: 680px) {
       .page { width: min(100% - 28px, 520px); padding-top: 22px; }
       header { margin-top: 27px; }
@@ -580,7 +638,7 @@
         opacity: 1;
         transform: none;
       }
-      .secret-button { display: none; }
+      .secret-button, .surprise-button { display: none; }
       .secret:empty { display: none; }
     }
   </style>
@@ -589,6 +647,7 @@
   <div class="love-sparkles" aria-hidden="true">
     <span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span>
   </div>
+  <div class="celebration-layer" id="celebrationLayer" aria-hidden="true"></div>
   <main class="page">
     <div class="topline"><span>A little love note</span><span>Hand-delivered with love</span></div>
     <header>
@@ -657,6 +716,8 @@
             <p class="signature" id="letterSignature">With love,</p>
             <button type="button" class="secret-button" id="secretButton" aria-expanded="false">Uncover the hidden message</button>
             <p class="secret" id="secret" aria-live="polite"></p>
+            <button type="button" class="surprise-button" id="surpriseButton">Click for a surprise</button>
+            <p class="sr-only" id="surpriseStatus" aria-live="polite"></p>
           </div>
         </div>
       </div>
@@ -717,6 +778,9 @@
       const insideNote = document.getElementById("insideNote");
       const secret = document.getElementById("secret");
       const secretButton = document.getElementById("secretButton");
+      const surpriseButton = document.getElementById("surpriseButton");
+      const surpriseStatus = document.getElementById("surpriseStatus");
+      const celebrationLayer = document.getElementById("celebrationLayer");
       const openButton = document.getElementById("openButton");
       const editToggle = document.getElementById("editToggle");
       const controls = document.getElementById("controls");
@@ -737,24 +801,28 @@ More than anything, I want to thank you for being my safe space. Whenever my min
 
 Thank you for always being so purely you. I really like you, and I hope this brings a small smile to your face the way you always bring calm to mine.
 
-I am so grateful to God for having you!!`
+I am so grateful to God for having you!!
+HAPPY NEW YEAR!!!!`
       };
       const params = new URLSearchParams(window.location.search);
-      const hasReceiverData = params.get("view") === "letter"
-        || params.has("to")
+      const hasLetterFields = params.has("to")
         || params.has("from")
+        || params.has("closing")
         || params.has("note");
+      const hasReceiverData = params.get("view") === "letter" || hasLetterFields;
       const receiverMode = hasReceiverData
         || (window.location.protocol !== "file:" && params.get("compose") !== "1");
       let draft = defaultDraft;
 
-      if (receiverMode) {
+      if (receiverMode && hasLetterFields) {
         draft = {
           to: params.get("to") || "",
           from: params.get("from") || "",
           closing: params.has("closing") ? params.get("closing") : "With love,",
           note: params.has("note") ? params.get("note") : "A little note is waiting here just for you."
         };
+      } else if (receiverMode) {
+        draft = defaultDraft;
       } else {
         try {
           const savedDraft = localStorage.getItem(draftKey);
@@ -824,6 +892,34 @@ I am so grateful to God for having you!!`
         secret.textContent = showing ? "YOU ARE LOVED" : "";
       }
 
+      function launchSurprise() {
+        const rect = surpriseButton.getBoundingClientRect();
+        const centers = [
+          { x: rect.left + rect.width * .32, y: rect.top + rect.height / 2 },
+          { x: rect.left + rect.width * .68, y: rect.top + rect.height / 2 }
+        ];
+        const colors = ["#d45b78", "#f0b64f", "#8e79bb", "#6eaa91", "#f28a62", "#f5d875"];
+
+        centers.forEach((center) => {
+          for (let index = 0; index < 32; index += 1) {
+            const angle = (Math.PI * 2 * index) / 32 + Math.random() * .12;
+            const distance = 55 + Math.random() * 100;
+            const particle = document.createElement("span");
+            particle.className = "firework-particle";
+            particle.style.setProperty("--x", `${center.x}px`);
+            particle.style.setProperty("--y", `${center.y}px`);
+            particle.style.setProperty("--dx", `${Math.cos(angle) * distance}px`);
+            particle.style.setProperty("--dy", `${Math.sin(angle) * distance}px`);
+            particle.style.setProperty("--spin", `${Math.random() * 720 - 360}deg`);
+            particle.style.setProperty("--color", colors[Math.floor(Math.random() * colors.length)]);
+            celebrationLayer.appendChild(particle);
+            particle.addEventListener("animationend", () => particle.remove(), { once: true });
+          }
+        });
+
+        surpriseStatus.textContent = "Surprise! A little burst of love for you.";
+      }
+
       recipientInput.addEventListener("input", updateCard);
       recipientInput.addEventListener("input", saveDraft);
       senderInput.addEventListener("input", updateCard);
@@ -843,6 +939,7 @@ I am so grateful to God for having you!!`
       closeLetter.addEventListener("click", () => setOpen(false));
       openButton.addEventListener("click", () => setOpen(openLetter.hidden));
       secretButton.addEventListener("click", revealSecret);
+      surpriseButton.addEventListener("click", launchSurprise);
       document.getElementById("printButton").addEventListener("click", () => window.print());
 
       shareButton.addEventListener("click", async () => {
@@ -852,11 +949,17 @@ I am so grateful to God for having you!!`
         const url = new URL(receiverBase);
         url.search = "";
         url.hash = "";
-        url.searchParams.set("view", "letter");
-        url.searchParams.set("to", recipientInput.value.trim());
-        url.searchParams.set("from", senderInput.value.trim());
-        url.searchParams.set("closing", closingInput.value.trim());
-        url.searchParams.set("note", noteInput.value);
+        const isDefaultLetter = recipientInput.value.trim() === defaultDraft.to
+          && senderInput.value.trim() === defaultDraft.from
+          && closingInput.value.trim() === defaultDraft.closing
+          && noteInput.value === defaultDraft.note;
+        if (!isDefaultLetter) {
+          url.searchParams.set("view", "letter");
+          url.searchParams.set("to", recipientInput.value.trim());
+          url.searchParams.set("from", senderInput.value.trim());
+          url.searchParams.set("closing", closingInput.value.trim());
+          url.searchParams.set("note", noteInput.value);
+        }
         shareLink.value = url.toString();
         previewLink.href = shareLink.value;
         shareLinkWrap.classList.add("visible");
