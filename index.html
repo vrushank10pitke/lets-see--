@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff2f3">
+  <title>Panda Post — a little lovely surprise</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #543c46;
+      --leaf: #986a74;
+      --rose: #dc8291;
+      --cream: #fffaf6;
+      --gold: #d7b476;
+      --lavender: #fff2f3;
+      --shadow: 0 24px 70px #70445020;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 12% 10%, #ffe0e8 0, transparent 29rem),
+        radial-gradient(ellipse at 89% 78%, #f1e5d9 0, transparent 31rem),
+        var(--lavender);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+
+    .love-sparkles {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .love-sparkles span {
+      position: absolute;
+      bottom: -48px;
+      color: #c16f8138;
+      font-size: clamp(20px, 3vw, 36px);
+      animation: heart-drift 17s linear infinite;
+    }
+
+    .love-sparkles span:nth-child(1) { left: 8%; animation-delay: -12s; }
+    .love-sparkles span:nth-child(2) { left: 24%; font-size: 19px; animation-delay: -4s; animation-duration: 20s; }
+    .love-sparkles span:nth-child(3) { left: 43%; font-size: 27px; animation-delay: -16s; animation-duration: 19s; }
+    .love-sparkles span:nth-child(4) { left: 67%; font-size: 18px; animation-delay: -8s; animation-duration: 22s; }
+    .love-sparkles span:nth-child(5) { left: 86%; animation-delay: -2s; animation-duration: 18s; }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      width: min(100% - 36px, 1000px);
+      margin: 0 auto;
+      padding: 30px 0 52px;
+    }
+
+    .topline {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--leaf);
+      font: 10px/1.4 Arial, sans-serif;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    .topline span:last-child { letter-spacing: .06em; }
+
+    header {
+      margin: 32px auto 6px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      color: #5b3945;
+      font-size: clamp(36px, 7vw, 62px);
+      font-weight: normal;
+      letter-spacing: -.05em;
+    }
+
+    h1::after {
+      display: inline-block;
+      margin-left: 9px;
+      color: #d77a8b;
+      content: "♡";
+      font-size: .55em;
+      vertical-align: .16em;
+    }
+
+    .intro {
+      margin: 9px 0 0;
+      color: #8d6872;
+      font-size: 16px;
+      font-style: italic;
+    }
+
+    .stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      min-height: 410px;
+      padding: 6px 0 14px;
+      overflow: visible;
+    }
+
+    .panda {
+      z-index: 1;
+      flex: 0 0 330px;
+      width: 330px;
+      margin-right: -70px;
+      animation: panda-bob 3s ease-in-out infinite;
+      filter: drop-shadow(0 13px 10px #7044501a);
+    }
+
+    .panda svg { display: block; width: 100%; overflow: visible; }
+
+    .panda-wave {
+      transform-box: view-box;
+      transform-origin: 207px 198px;
+      animation: paw-wave 2.8s ease-in-out infinite;
+    }
+
+    .letter-area {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      flex: 0 0 340px;
+      place-items: center;
+      width: 340px;
+      min-height: 365px;
+    }
+
+    .envelope {
+      position: absolute;
+      z-index: 1;
+      bottom: 59px;
+      width: 260px;
+      height: 178px;
+      perspective: 700px;
+      filter: drop-shadow(0 17px 18px #3f3b4b26);
+      transition: bottom .65s cubic-bezier(.2,.8,.2,1), opacity .4s ease, transform .65s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .seal:focus-visible, .close-letter:focus-visible, .secret-button:focus-visible {
+      outline: 3px solid #d78393;
+      outline-offset: 5px;
+    }
+
+    .envelope-back, .envelope-front {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #f3a5ad;
+    }
+
+    .envelope-back { z-index: 0; }
+
+    .envelope-back::before {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(145deg, #f9bbc0, #e98f9d);
+      clip-path: polygon(0 0, 100% 0, 50% 70%);
+      content: "";
+    }
+
+    .envelope-paper { z-index: 1; }
+
+    .envelope-flap {
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      background: linear-gradient(145deg, #f7b3bb, #df8796);
+      clip-path: polygon(0 0, 100% 0, 50% 70%);
+      transform-origin: top;
+      backface-visibility: hidden;
+      transition: transform .6s ease, opacity .4s ease;
+    }
+
+    .envelope-front {
+      z-index: 2;
+      background: #f3a5ad;
+      clip-path: polygon(0 34%, 50% 69%, 100% 34%, 100% 100%, 0 100%);
+    }
+
+    .envelope-front::before, .envelope-front::after {
+      position: absolute;
+      inset: 0;
+      background: #e98f9d;
+      content: "";
+    }
+
+    .envelope-front::before { clip-path: polygon(0 100%, 0 32%, 50% 69%); }
+    .envelope-front::after { clip-path: polygon(100% 100%, 100% 32%, 50% 69%); }
+
+    .envelope-paper {
+      position: absolute;
+      top: 10px;
+      left: 25px;
+      display: grid;
+      place-items: start center;
+      width: 210px;
+      height: 145px;
+      padding-top: 24px;
+      border: 1px solid #eee5da;
+      border-radius: 8px;
+      background: #fffaf6;
+      color: #79535d;
+      font-size: 19px;
+      font-style: italic;
+      transition: transform .6s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .seal {
+      position: absolute;
+      z-index: 4;
+      top: 83px;
+      left: calc(50% - 21px);
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border: 2px solid #ffd3d5;
+      border-radius: 50%;
+      background: #b95d72;
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      transition: opacity .3s ease, transform .3s ease;
+    }
+
+    .letter-hint {
+      position: absolute;
+      bottom: 26px;
+      left: 0;
+      width: 100%;
+      color: #8f6c75;
+      font: 12px Arial, sans-serif;
+      text-align: center;
+    }
+
+    .envelope:hover .envelope-paper { transform: translateY(-18px); }
+    .seal:hover { transform: scale(1.12) rotate(-8deg); }
+
+    .scene.is-open .envelope {
+      bottom: 0;
+      opacity: 1;
+      transform: none;
+    }
+
+    .scene.is-open .envelope-flap {
+      opacity: .55;
+      transform: rotateX(170deg);
+    }
+
+    .scene.is-open .seal {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(.2) rotate(30deg);
+    }
+
+    .scene.is-open .letter-area {
+      padding-bottom: 95px;
+    }
+
+    .scene.is-open .panda {
+      animation: panda-happy 700ms ease-in-out 1;
+    }
+
+    .open-letter {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 365px;
+      padding: 38px 30px 30px;
+      border: 1px solid #ead8d0;
+      border-radius: 16px 16px 19px 19px;
+      background:
+        linear-gradient(90deg, transparent 30px, #f3d9df 31px, transparent 32px),
+        repeating-linear-gradient(transparent 0, transparent 31px, #f0e2e4 32px, transparent 33px),
+        #fffaf6;
+      box-shadow: var(--shadow), inset 0 0 0 7px #fff4ed;
+      opacity: 0;
+      text-align: center;
+      transform: translateY(75px) scale(.84) rotate(2deg);
+      transition: opacity .45s ease, transform .7s cubic-bezier(.18,.8,.22,1);
+    }
+
+    .open-letter[hidden] { display: none; }
+
+    .scene.is-open .open-letter:not([hidden]) {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(0);
+    }
+
+    .letter-stamp {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      margin-bottom: 5px;
+      border: 1px solid #efd1be;
+      border-radius: 50%;
+      background: #fff0e8;
+      font-size: 20px;
+    }
+
+    .open-letter h2 {
+      margin: 0 0 8px;
+      color: #855564;
+      font-size: 25px;
+      font-weight: normal;
+    }
+
+    .open-letter blockquote {
+      max-width: 265px;
+      margin: 0 0 7px;
+      color: #986273;
+      font-size: clamp(17px, 2.5vw, 21px);
+      font-style: italic;
+      line-height: 1.35;
+    }
+
+    .open-letter .to-line {
+      margin: 4px 0 10px;
+      color: #966672;
+      font-size: 14px;
+      font-style: italic;
+    }
+
+    .open-letter .note {
+      max-width: 270px;
+      margin: 0;
+      color: #59464e;
+      font-size: 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .secret-button {
+      margin-top: 12px;
+      padding: 7px 12px;
+      border: 1px solid #e7bbc2;
+      border-radius: 30px;
+      background: #fff8f4;
+      color: #925668;
+      font: 11px Arial, sans-serif;
+      transition: background .2s, color .2s;
+    }
+
+    .secret-button:hover { background: #ffe8ec; }
+
+    .secret {
+      min-height: 18px;
+      margin: 7px 0 0;
+      color: #b44f6b;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: .13em;
+    }
+
+    .close-letter {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 29px;
+      height: 29px;
+      border: 1px solid #eddde0;
+      border-radius: 50%;
+      background: #fffaf8;
+      color: #8e6570;
+      font: 17px/1 Arial, sans-serif;
+    }
+
+    .controls {
+      width: min(100%, 620px);
+      margin: 2px auto 0;
+      padding: 22px;
+      border: 1px solid #eed9df;
+      border-radius: 18px;
+      background: #fffaf9e8;
+      box-shadow: 0 8px 30px #70445010;
+    }
+
+    .controls h2 {
+      margin: 0 0 17px;
+      color: #60414b;
+      font-size: 20px;
+      font-weight: normal;
+    }
+
+    .fields {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 12px;
+    }
+
+    label {
+      display: block;
+      color: #80616a;
+      font: 12px Arial, sans-serif;
+    }
+
+    input, textarea {
+      width: 100%;
+      margin-top: 6px;
+      padding: 10px 11px;
+      border: 1px solid #ead5db;
+      border-radius: 9px;
+      background: #fffdfb;
+      color: var(--ink);
+      font: 14px/1.4 Arial, sans-serif;
+    }
+
+    textarea { min-height: 110px; resize: vertical; }
+    input:focus, textarea:focus { outline: 2px solid #d999a780; border-color: #d28a98; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .actions button {
+      padding: 10px 15px;
+      border: 1px solid #a8586d;
+      border-radius: 24px;
+      background: #a8586d;
+      color: white;
+      font: 13px Arial, sans-serif;
+    }
+
+    .actions .secondary {
+      background: transparent;
+      color: #88505f;
+    }
+
+    .actions button:hover { filter: brightness(1.08); }
+
+    .share-link {
+      display: none;
+      margin-top: 12px;
+    }
+
+    .share-link.visible { display: block; }
+
+    .share-link input { font-size: 12px; }
+
+    .status {
+      min-height: 18px;
+      margin: 10px 0 0;
+      color: var(--leaf);
+      font: 12px/1.5 Arial, sans-serif;
+    }
+
+    .footer {
+      margin-top: 19px;
+      color: #8b7378;
+      font: 12px/1.5 Arial, sans-serif;
+      text-align: center;
+    }
+
+    @keyframes panda-bob {
+      0%, 100% { transform: translateY(0) rotate(-1deg); }
+      50% { transform: translateY(-7px) rotate(1deg); }
+    }
+
+    @keyframes paw-wave {
+      0%, 100% { transform: rotate(0); }
+      50% { transform: rotate(-4deg); }
+    }
+
+    @keyframes panda-happy {
+      0%, 100% { transform: translateY(0); }
+      35% { transform: translateY(-13px) rotate(-3deg); }
+      70% { transform: translateY(2px) rotate(2deg); }
+    }
+
+    @keyframes heart-drift {
+      0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(-10deg); }
+      15%, 80% { opacity: .8; }
+      100% { opacity: 0; transform: translate3d(26px, -110vh, 0) rotate(18deg); }
+    }
+
+    @media (max-width: 680px) {
+      .page { width: min(100% - 28px, 520px); padding-top: 22px; }
+      header { margin-top: 27px; }
+      .stage { flex-direction: column; min-height: 0; padding: 2px 0 16px; }
+      .panda { flex-basis: auto; width: min(74vw, 285px); margin: 0 0 -95px; }
+      .letter-area { flex-basis: auto; width: min(100%, 350px); min-height: 350px; }
+      .open-letter { min-height: 350px; padding: 31px 24px 24px; }
+      .fields { grid-template-columns: 1fr; }
+      .controls { padding: 19px; }
+    }
+
+    @media (max-width: 390px) {
+      .topline { font-size: 8px; }
+      .panda { width: 245px; margin-bottom: -84px; }
+      .letter-area { min-height: 330px; }
+      .open-letter { min-height: 330px; }
+      .open-letter h2 { font-size: 22px; }
+      .open-letter blockquote { font-size: 17px; }
+      .open-letter .note { font-size: 13px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
+    @media print {
+      body { background: white; }
+      .page { width: auto; padding: 0; }
+      .topline, header, .panda, .envelope, .letter-hint, .controls, .footer { display: none !important; }
+      .stage { display: block; min-height: 0; padding: 0; overflow: visible; }
+      .letter-area { display: block; width: 100%; height: auto; }
+      .open-letter, .open-letter[hidden] {
+        position: relative;
+        display: flex;
+        min-height: 180mm;
+        box-shadow: none;
+        opacity: 1;
+        transform: none;
+      }
+      .secret-button { display: none; }
+      .secret:empty { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="love-sparkles" aria-hidden="true">
+    <span>♡</span><span>♥</span><span>♡</span><span>♥</span><span>♡</span>
+  </div>
+  <main class="page">
+    <div class="topline"><span>A little love note</span><span>Hand-delivered with love</span></div>
+    <header>
+        <h1>A little letter, just for you</h1>
+        <p class="intro">A tender little note, sealed with love and delivered by panda.</p>
+    </header>
+
+    <section class="stage scene" id="scene" aria-label="Panda delivering a greeting">
+        <div class="panda">
+          <svg viewBox="0 0 300 320" role="img" aria-labelledby="pandaTitle">
+            <title id="pandaTitle">A smiling panda offering you a pink letter</title>
+            <ellipse cx="148" cy="296" rx="105" ry="13" fill="#657f7520"/>
+            <g fill="#9ab9a4" opacity=".8">
+              <path d="M31 242c-9-24-2-45 5-57 14 13 19 30 12 51 16-17 33-20 45-18-8 20-26 31-51 31z"/>
+              <path d="M254 250c-6-21 1-41 10-53 11 15 13 31 5 49 15-13 30-14 40-10-10 18-26 25-48 24z"/>
+            </g>
+            <g class="panda-wave">
+              <path d="M174 192c22-13 40-17 61-12l19 11-8 18c-23-8-38 2-59 13z" fill="#292e39"/>
+              <ellipse cx="249" cy="196" rx="14" ry="12" fill="#fffdf9"/>
+              <path d="M239 193c6-6 14-7 20-2" fill="none" stroke="#292e39" stroke-width="3" stroke-linecap="round"/>
+            </g>
+            <ellipse cx="144" cy="240" rx="64" ry="71" fill="#292e39"/>
+            <ellipse cx="143" cy="242" rx="42" ry="51" fill="#fffdf9"/>
+            <ellipse cx="96" cy="286" rx="30" ry="17" fill="#292e39"/>
+            <ellipse cx="190" cy="286" rx="30" ry="17" fill="#292e39"/>
+            <path d="M92 205c-20-3-31 6-37 18l19 16 30-12z" fill="#292e39"/>
+            <circle cx="88" cy="224" r="12" fill="#fffdf9"/>
+            <circle cx="91" cy="222" r="4" fill="#292e39"/>
+            <circle cx="92" cy="81" r="34" fill="#292e39"/>
+            <circle cx="201" cy="81" r="34" fill="#292e39"/>
+            <circle cx="145" cy="131" r="79" fill="#fffdf9" stroke="#e9e4dc" stroke-width="2"/>
+            <ellipse cx="115" cy="128" rx="20" ry="27" transform="rotate(26 115 128)" fill="#292e39"/>
+            <ellipse cx="176" cy="128" rx="20" ry="27" transform="rotate(-26 176 128)" fill="#292e39"/>
+            <ellipse cx="118" cy="128" rx="8" ry="10" fill="#fffdf9"/>
+            <ellipse cx="173" cy="128" rx="8" ry="10" fill="#fffdf9"/>
+            <circle cx="120" cy="129" r="4.3" fill="#292e39"/>
+            <circle cx="171" cy="129" r="4.3" fill="#292e39"/>
+            <circle cx="121" cy="125" r="1.7" fill="white"/>
+            <circle cx="172" cy="125" r="1.7" fill="white"/>
+            <ellipse cx="144" cy="158" rx="27" ry="19" fill="#fff8f1"/>
+            <ellipse cx="144" cy="151" rx="7" ry="5" fill="#292e39"/>
+            <path d="M144 156c-1 7-7 9-11 7m11-7c1 7 7 9 11 7" fill="none" stroke="#292e39" stroke-width="2.5" stroke-linecap="round"/>
+            <ellipse cx="94" cy="158" rx="10" ry="6" fill="#f3a5ad" opacity=".8"/>
+            <ellipse cx="194" cy="158" rx="10" ry="6" fill="#f3a5ad" opacity=".8"/>
+            <g fill="#fffdf9">
+              <path d="M49 103l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>
+              <path d="M229 139l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+            </g>
+          </svg>
+        </div>
+        <div class="letter-area">
+          <div class="envelope" id="envelope">
+            <span class="envelope-back" aria-hidden="true"></span>
+            <span class="envelope-paper" aria-hidden="true">just for you</span>
+            <span class="envelope-front" aria-hidden="true"></span>
+            <span class="envelope-flap" aria-hidden="true"></span>
+            <button class="seal" id="stampButton" type="button" aria-controls="openLetter" aria-expanded="false" aria-label="Break the seal and pull out the letter">♥</button>
+          </div>
+          <div class="letter-hint" id="letterHint">Click the heart seal to pull out your letter</div>
+          <article class="open-letter" id="openLetter" aria-labelledby="letterTitle" hidden>
+            <button type="button" class="close-letter" id="closeLetter" aria-label="Close the letter">×</button>
+            <div class="letter-stamp" aria-hidden="true">🐼</div>
+            <h2 id="letterTitle">A note for you</h2>
+            <blockquote>Just a little reminder: you make life lovelier.</blockquote>
+            <p class="to-line" id="insideRecipient">With love,</p>
+            <p class="note" id="insideNote">You bring a little light wherever you go. The world is brighter with you in it.</p>
+            <button type="button" class="secret-button" id="secretButton" aria-expanded="false">Uncover the hidden message</button>
+            <p class="secret" id="secret" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls" aria-labelledby="personalizeTitle">
+      <h2 id="personalizeTitle">Make it yours</h2>
+      <div class="fields">
+        <label for="recipientInput">Their name
+          <input id="recipientInput" maxlength="40" placeholder="Someone special" autocomplete="off">
+        </label>
+        <label for="noteInput">A personal note
+          <textarea id="noteInput" placeholder="Write a little something from the heart..."></textarea>
+        </label>
+      </div>
+      <div class="actions">
+        <button type="button" id="openButton">Ask panda for the letter</button>
+        <button type="button" class="secondary" id="shareButton">Copy a share link</button>
+        <button type="button" class="secondary" id="printButton">Print</button>
+      </div>
+      <div class="share-link" id="shareLinkWrap">
+        <label for="shareLink">Your personalized link (copy it to share)
+          <input id="shareLink" readonly>
+        </label>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <p class="footer">Every word, sealed with love. Panda is carrying one more little secret.</p>
+  </main>
+
+  <script>
+    (() => {
+      const scene = document.getElementById("scene");
+      const stampButton = document.getElementById("stampButton");
+      const openLetter = document.getElementById("openLetter");
+      const closeLetter = document.getElementById("closeLetter");
+      const letterHint = document.getElementById("letterHint");
+      const recipientInput = document.getElementById("recipientInput");
+      const noteInput = document.getElementById("noteInput");
+      const insideRecipient = document.getElementById("insideRecipient");
+      const insideNote = document.getElementById("insideNote");
+      const secret = document.getElementById("secret");
+      const secretButton = document.getElementById("secretButton");
+      const openButton = document.getElementById("openButton");
+      const shareButton = document.getElementById("shareButton");
+      const shareLink = document.getElementById("shareLink");
+      const shareLinkWrap = document.getElementById("shareLinkWrap");
+      const status = document.getElementById("status");
+
+      const params = new URLSearchParams(window.location.search);
+      recipientInput.value = params.get("to") || "";
+      noteInput.value = params.get("note") || "";
+
+      function updateCard() {
+        const name = recipientInput.value.trim();
+        const note = noteInput.value.trim();
+        insideRecipient.textContent = name ? `With love, ${name}` : "With love,";
+        insideNote.textContent = note || "You bring a little light wherever you go. The world is brighter with you in it.";
+        noteInput.style.height = "auto";
+        noteInput.style.height = `${noteInput.scrollHeight}px`;
+      }
+
+      function setOpen(open) {
+        scene.classList.toggle("is-open", open);
+        stampButton.setAttribute("aria-expanded", String(open));
+        stampButton.disabled = open;
+        openLetter.hidden = !open;
+        letterHint.textContent = open ? "A little note, delivered with love" : "Click the heart seal to pull out your letter";
+        openButton.textContent = open ? "Close the letter" : "Ask panda for the letter";
+        if (open) closeLetter.focus();
+        else stampButton.focus();
+      }
+
+      function revealSecret() {
+        const showing = secretButton.getAttribute("aria-expanded") !== "true";
+        secretButton.setAttribute("aria-expanded", String(showing));
+        secretButton.textContent = showing ? "Hide the hidden message" : "Uncover the hidden message";
+        secret.textContent = showing ? "YOU ARE LOVED" : "";
+      }
+
+      recipientInput.addEventListener("input", updateCard);
+      noteInput.addEventListener("input", updateCard);
+      stampButton.addEventListener("click", () => setOpen(true));
+      closeLetter.addEventListener("click", () => setOpen(false));
+      openButton.addEventListener("click", () => setOpen(openLetter.hidden));
+      secretButton.addEventListener("click", revealSecret);
+      document.getElementById("printButton").addEventListener("click", () => window.print());
+
+      shareButton.addEventListener("click", async () => {
+        const url = new URL(window.location.href);
+        url.search = "";
+        if (recipientInput.value.trim()) url.searchParams.set("to", recipientInput.value.trim());
+        if (noteInput.value.trim()) url.searchParams.set("note", noteInput.value.trim());
+        shareLink.value = url.toString();
+        shareLinkWrap.classList.add("visible");
+        try {
+          await navigator.clipboard.writeText(shareLink.value);
+          status.textContent = "Personalized link copied. Send it to someone you love.";
+        } catch {
+          shareLink.focus();
+          shareLink.select();
+          status.textContent = "Your link is ready above. Select and copy it to share.";
+        }
+      });
+
+      updateCard();
+      setOpen(false);
+    })();
+  </script>
+</body>
+</html>
